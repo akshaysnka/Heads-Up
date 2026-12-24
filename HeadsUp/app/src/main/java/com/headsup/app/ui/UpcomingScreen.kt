@@ -95,6 +95,7 @@ fun UpcomingScreen(
         if (!granted) openNotificationSettings(context)
     }
     var showDone by rememberSaveable { mutableStateOf(false) }
+    var showUndated by rememberSaveable { mutableStateOf(false) }
     if (home == null) return
     val firstRow = home.problems.firstOrNull()?.source ?: home.sections.entries.firstOrNull()?.let { (s, list) -> "$s ${list.first().item.id}" }
     val list = rememberTopList("$canNotify $firstRow")
@@ -114,14 +115,15 @@ fun UpcomingScreen(
                     "${last}New work may be missing here.", false, "Fix in Settings", onSettings,
                 )
             }
-            val open = home.sections.filterKeys { it != Section.DONE }
+            val open = home.sections.filterKeys { it != Section.DONE && it != Section.NO_DATE }
             if (open.isEmpty()) item("empty") { Empty(home, syncing, onSettings) }
             for ((section, rows) in open) section(section, rows, home.now, onToggle, onEdit)
-            home.sections[Section.DONE]?.let { done ->
-                item("done-toggle") {
-                    TextButton({ showDone = !showDone }, Modifier.padding(start = 4.dp, top = 12.dp)) { Text(if (showDone) "Hide done" else "Show done (${done.size})") }
-                }
-                if (showDone) items(done, key = { it.item.id }) { ItemRow(it, Section.DONE, home.now, onToggle, onEdit) }
+            // Folded away so they don't crowd real deadlines. The count stays visible.
+            home.sections[Section.NO_DATE]?.let { rows ->
+                folded(Section.NO_DATE, "${rows.size} with no due date", rows, showUndated, home.now, { showUndated = !showUndated }, onToggle, onEdit)
+            }
+            home.sections[Section.DONE]?.let { rows ->
+                folded(Section.DONE, "${rows.size} done", rows, showDone, home.now, { showDone = !showDone }, onToggle, onEdit)
             }
         }
     }
@@ -138,6 +140,16 @@ private fun androidx.compose.foundation.lazy.LazyListScope.section(
         )
     }
     items(list, key = { it.item.id }) { ItemRow(it, section, now, onToggle, onEdit) }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.folded(
+    section: Section, label: String, rows: List<Merged>, open: Boolean, now: Long,
+    onFold: () -> Unit, onToggle: (Merged) -> Unit, onEdit: (Item) -> Unit,
+) {
+    item("fold-$section") {
+        TextButton(onFold, Modifier.padding(start = 4.dp, top = 12.dp)) { Text("${if (open) "Hide" else "Show"} $label") }
+    }
+    if (open) items(rows, key = { it.item.id }) { ItemRow(it, section, now, onToggle, onEdit) }
 }
 
 @Composable

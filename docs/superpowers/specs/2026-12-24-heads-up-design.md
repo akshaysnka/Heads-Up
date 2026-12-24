@@ -30,6 +30,7 @@ Out of scope: UB Mobile's maps, dining, directory and links; submitting work; an
 - **First check of a source or course is silent.**
 - **Duplicates** between calendar and UB Learns (same course and title) show once. If their dates differ, the more recently checked source wins.
 - **Removal** needs two successful checks. A failed or refused request never counts as removal.
+- **Undated items** are folded behind a "Show 3 with no due date" line (added in 1.1).
 - **Overdue** shows for 7 days. Past events disappear.
 - **Sign-in expired:** one alert; saved items and reminders continue. **No success for 24 hours:** warning on Upcoming and one alert.
 - **Checks** run about hourly with a network connection.
