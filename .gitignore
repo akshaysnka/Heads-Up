@@ -1,0 +1,21 @@
+# Build output and machine settings
+.gradle/
+build/
+.kotlin/
+local.properties
+*.iml
+.idea/
+__pycache__/
+
+# Signing keys and secrets: never commit these
+*.jks
+*.keystore
+.env*
+
+# Built apps go on the releases page, not in git
+*.apk
+
+# Research notes and artwork taken from UB's own app. Not ours to publish.
+design-assets/
+design-assets.html
+UB-Mobile-analysis.md

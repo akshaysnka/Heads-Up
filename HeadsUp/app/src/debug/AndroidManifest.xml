@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application android:label="Heads Up (test)" android:networkSecurityConfig="@xml/debug_network" tools:replace="android:label">
+        <receiver android:name=".DebugReceiver" android:exported="true" android:permission="android.permission.DUMP" />
+    </application>
+</manifest>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Heads Up</string>
+    <color name="brand">#1F4E79</color>
+    <style name="App" parent="android:Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>
