@@ -27,14 +27,16 @@ An unofficial Android app for University at Buffalo students who use UB Learns a
 
 <table>
   <tr>
-    <td align="center"><a href="docs/screenshots/upcoming.png"><img src="docs/screenshots/upcoming.png" width="230" alt="Upcoming screen listing deadlines by day"></a></td>
-    <td align="center"><a href="docs/screenshots/updates.png"><img src="docs/screenshots/updates.png" width="230" alt="Updates screen listing new work, a moved deadline and announcements"></a></td>
-    <td align="center"><a href="docs/screenshots/settings.png"><img src="docs/screenshots/settings.png" width="230" alt="Settings screen with three connected sources"></a></td>
+    <td align="center"><a href="docs/screenshots/upcoming.png"><img src="docs/screenshots/upcoming.png" width="190" alt="Upcoming screen listing deadlines by day"></a></td>
+    <td align="center"><a href="docs/screenshots/updates.png"><img src="docs/screenshots/updates.png" width="190" alt="Updates screen grouped by course"></a></td>
+    <td align="center"><a href="docs/screenshots/edited.png"><img src="docs/screenshots/edited.png" width="190" alt="An edited announcement with the changed words highlighted"></a></td>
+    <td align="center"><a href="docs/screenshots/settings.png"><img src="docs/screenshots/settings.png" width="190" alt="Settings screen in dark mode with quiet hours and appearance"></a></td>
   </tr>
   <tr>
     <td align="center"><b>Upcoming</b><br><sub>What's due, soonest first</sub></td>
-    <td align="center"><b>Updates</b><br><sub>What's new or has moved</sub></td>
-    <td align="center"><b>Settings</b><br><sub>Your sources and reminder times</sub></td>
+    <td align="center"><b>Updates</b><br><sub>Newest first or by course</sub></td>
+    <td align="center"><b>Edited announcements</b><br><sub>See exactly what changed</sub></td>
+    <td align="center"><b>Settings</b><br><sub>Reminders, quiet hours and theme</sub></td>
   </tr>
 </table>
 
@@ -46,9 +48,12 @@ An unofficial Android app for University at Buffalo students who use UB Learns a
 
 ## Features
 
-- **One list for everything due.** Assignments, quizzes and calendar events are grouped by day. Work that UB Learns and your calendar both list appears once.
-- **Reminders that keep coming.** By default you're reminded 3 days, 1 day and 3 hours before. They stop when you submit on UB Learns or tap **Mark done**.
+- **One list for everything due.** Assignments, quizzes, discussions and calendar events are grouped by day. Work that UB Learns and your calendar both list appears once.
+- **Reminders that keep coming.** By default you're reminded 3 days, 1 day and 3 hours before. Tap **Custom** in **Settings** to add your own times, from 5 minutes to 60 days. They stop when you submit on UB Learns or tap **Mark done**.
 - **Alerts for changes.** You're told about new work, moved deadlines, removed items, announcements and new Top Hat content.
+- **Edited announcements.** If a professor changes a post, you get an alert, and the new words are highlighted.
+- **Updates by course.** Tap **By course** to group announcements and changes under each course.
+- **Light and dark.** Choose **System**, **Light** or **Dark** in **Settings**.
 - **Your own deadlines.** Tap **Add deadline** for anything your courses don't list.
 - **Quiet hours.** Alerts wait from 11 PM to 8 AM. Reminders 3 hours or less before a deadline still sound. You can change the times or turn this off.
 - **Honest about gaps.** If a source stops updating, the app says so instead of showing an empty list.
@@ -59,7 +64,7 @@ You connect the sources you want. Each works on its own, so one failing doesn't 
 
 | Source | What it adds | Limits |
 |---|---|---|
-| **UB Learns** | Assignments, quizzes, announcements, and whether you've submitted | Can't tell if you've taken a quiz, so tap **Mark done**. Some courses hide submission status too |
+| **UB Learns** | Assignments, quizzes, discussions with a due date, announcements, and whether you've submitted | Can't tell if you've taken a quiz, so tap **Mark done**. Some courses hide submission status too |
 | **Calendar link** | Deadlines and events, even after your UB sign-in expires | Only shows dates your instructor entered |
 | **Top Hat** | New content and what's left to answer | No due dates yet |
 
