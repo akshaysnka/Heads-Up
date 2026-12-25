@@ -10,6 +10,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,8 +49,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -77,6 +80,7 @@ import com.headsup.app.core.Section
 import com.headsup.app.core.SourceId
 import com.headsup.app.core.SourceStatus
 import com.headsup.app.core.shortCourse
+import kotlinx.coroutines.launch
 
 internal fun open(context: Context, url: String) = try {
     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -122,6 +126,13 @@ fun UpcomingScreen(
     val firstRow = home.problems.firstOrNull()?.source ?: home.sections.entries.firstOrNull()?.let { (s, list) -> "$s ${list.first().item.id}" }
     val list = rememberTopList("$canNotify $firstRow", top)
     val pull = rememberPullToRefreshState()
+    val scope = rememberCoroutineScope()
+    /** Folds sit at the bottom, where newly shown rows would land out of sight. */
+    fun reveal(section: Section) = scope.launch {
+        val head = list.layoutInfo.visibleItemsInfo.find { it.key == "fold-$section" } ?: return@launch
+        withFrameNanos { }
+        list.animateScrollBy(head.offset - list.layoutInfo.viewportSize.height * 0.2f)
+    }
 
     PullToRefreshBox(
         isRefreshing = pulled, onRefresh = { if (home.connected.isNotEmpty()) pulled = true }, modifier = modifier.fillMaxSize(), state = pull,
@@ -151,11 +162,11 @@ fun UpcomingScreen(
             }
             // Folded away so they don't crowd real deadlines. The count stays visible.
             home.sections[Section.NO_DATE]?.let { rows ->
-                fold(Section.NO_DATE, "${rows.size} with no due date", showUndated) { showUndated = !showUndated }
+                fold(Section.NO_DATE, "${rows.size} with no due date", showUndated) { showUndated = !showUndated; if (showUndated) reveal(Section.NO_DATE) }
                 if (showUndated) rows(Section.NO_DATE, rows, home.now, onToggle, onEdit)
             }
             home.sections[Section.DONE]?.let { rows ->
-                fold(Section.DONE, "${rows.size} done", showDone) { showDone = !showDone }
+                fold(Section.DONE, "${rows.size} done", showDone) { showDone = !showDone; if (showDone) reveal(Section.DONE) }
                 if (showDone) rows(Section.DONE, rows, home.now, onToggle, onEdit)
             }
         }

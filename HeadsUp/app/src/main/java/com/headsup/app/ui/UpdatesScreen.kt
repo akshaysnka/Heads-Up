@@ -40,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -89,9 +90,11 @@ private fun icon(type: UpdateType): ImageVector = when (type) {
 }
 
 @Composable
-fun UpdatesScreen(updates: List<Update>?, now: Long?, model: MainModel, modifier: Modifier, top: Int) {
+fun UpdatesScreen(updates: List<Update>?, now: Long?, model: MainModel, modifier: Modifier, top: Int, active: Boolean) {
     if (updates == null || now == null) return
     var openId by rememberSaveable { mutableStateOf<Long?>(null) }
+    // An alert can switch tabs while a sheet is open. It must not be left hanging over the other tab.
+    LaunchedEffect(active) { if (!active) openId = null }
     val byCourse by model.byCourse.collectAsStateWithLifecycle()
     var folded by rememberSaveable { mutableStateOf(listOf<String>()) }
 

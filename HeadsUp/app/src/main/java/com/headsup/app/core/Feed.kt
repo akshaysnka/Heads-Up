@@ -16,8 +16,8 @@ object Feed {
 
     /** Courses in order, newest first inside each. Every source's name for a course lands in one group. */
     fun byCourse(updates: List<Update>): List<FeedGroup> = updates
-        .groupBy { shortCourse(it.course) }
-        .map { (course, list) -> FeedGroup(course.ifBlank { OTHER }, list.sortedWith(newest)) }
+        .groupBy { shortCourse(it.course).ifBlank { OTHER } }
+        .map { (course, list) -> FeedGroup(course, list.sortedWith(newest)) }
         .sortedWith(compareBy({ it.label == OTHER }, { it.label.lowercase() }))
 
     fun byAge(updates: List<Update>, now: Long, zone: ZoneId): List<FeedGroup> {

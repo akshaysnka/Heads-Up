@@ -12,11 +12,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -82,7 +85,7 @@ import com.headsup.app.data.ThemeChoice
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @SuppressLint("BatteryLife")
 @Composable
-fun SettingsScreen(home: HomeState?, syncing: Boolean, model: MainModel, modifier: Modifier, top: Int) {
+fun SettingsScreen(home: HomeState?, syncing: Boolean, model: MainModel, modifier: Modifier, top: Int, active: Boolean) {
     val context = LocalContext.current
     val app = context.applicationContext as App
     val config by model.settings.collectAsStateWithLifecycle()
@@ -91,6 +94,7 @@ fun SettingsScreen(home: HomeState?, syncing: Boolean, model: MainModel, modifie
     var pasting by rememberSaveable { mutableStateOf(false) }
     var picking by rememberSaveable { mutableStateOf("") }
     var adding by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(active) { if (!active) { leaving = null; pasting = false; picking = ""; adding = false } }
     var unrestricted by rememberSaveable { mutableStateOf(true) }
     var canNotify by rememberSaveable { mutableStateOf(true) }
     LifecycleResumeEffect(Unit) {
@@ -100,23 +104,25 @@ fun SettingsScreen(home: HomeState?, syncing: Boolean, model: MainModel, modifie
     }
     val signIn = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
     fun openSignIn(mode: SignInMode) = signIn.launch(Intent(context, SignInActivity::class.java).putExtra(SignInActivity.MODE, mode.name))
-    val scroll = rememberScrollState()
+    val list = rememberLazyListState()
     val seen = remember { intArrayOf(top) }
-    LaunchedEffect(top) { if (seen[0] != top) { seen[0] = top; scroll.animateScrollTo(0) } }
+    LaunchedEffect(top) { if (seen[0] != top) { seen[0] = top; list.animateScrollToItem(0) } }
     if (home == null) return
     val small = MaterialTheme.typography.bodyMedium
 
-    Column(modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = 24.dp)) {
-        Heading("Sources")
+    // Only what is on screen gets built, which keeps switching to this tab quick.
+    LazyColumn(modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 24.dp)) {
+        item("sources") { Heading("Sources") }
         val states = home.sources.associateBy { it.source }
-        SourceRow(0, SourceId.UB_LEARNS, Icons.Outlined.School, states[SourceId.UB_LEARNS], "Assignments, quizzes, discussions, announcements and what you've submitted.", home.now, syncing,
-            onConnect = { openSignIn(SignInMode.UB_LEARNS) }, onLeave = { leaving = SourceId.UB_LEARNS })
-        SourceRow(1, SourceId.CALENDAR, Icons.Outlined.CalendarMonth, states[SourceId.CALENDAR], "Keeps deadlines updating even when your UB sign-in has expired.", home.now, syncing,
-            onConnect = { pasting = true }, onLeave = { leaving = SourceId.CALENDAR })
-        SourceRow(2, SourceId.TOP_HAT, Icons.Outlined.TouchApp, states[SourceId.TOP_HAT], "New content and what's left to answer. No due dates yet.", home.now, syncing,
-            onConnect = { openSignIn(SignInMode.TOP_HAT) }, onLeave = { leaving = SourceId.TOP_HAT })
-        if (home.connected.isNotEmpty()) FilledTonalButton({ model.sync() }, Modifier.padding(start = Edge, top = 8.dp), enabled = !syncing) { Text(if (syncing) "Checking…" else "Check now") }
+        item("ub") { SourceRow(0, SourceId.UB_LEARNS, Icons.Outlined.School, states[SourceId.UB_LEARNS], "Assignments, quizzes, discussions, announcements and what you've submitted.", home.now, syncing,
+            onConnect = { openSignIn(SignInMode.UB_LEARNS) }, onLeave = { leaving = SourceId.UB_LEARNS }) }
+        item("calendar") { SourceRow(1, SourceId.CALENDAR, Icons.Outlined.CalendarMonth, states[SourceId.CALENDAR], "Keeps deadlines updating even when your UB sign-in has expired.", home.now, syncing,
+            onConnect = { pasting = true }, onLeave = { leaving = SourceId.CALENDAR }) }
+        item("tophat") { SourceRow(2, SourceId.TOP_HAT, Icons.Outlined.TouchApp, states[SourceId.TOP_HAT], "New content and what's left to answer. No due dates yet.", home.now, syncing,
+            onConnect = { openSignIn(SignInMode.TOP_HAT) }, onLeave = { leaving = SourceId.TOP_HAT }) }
+        if (home.connected.isNotEmpty()) item("check") { FilledTonalButton({ model.sync() }, Modifier.padding(start = Edge, top = 8.dp), enabled = !syncing) { Text(if (syncing) "Checking…" else "Check now") } }
 
+        item("reminders") { Column {
         Heading("Remind me before a deadline")
         Column(Modifier.padding(horizontal = Edge).animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())) {
             if (config.offsetsMin.isEmpty()) Text("You won't get any deadline reminders.", Modifier.padding(bottom = 8.dp), color = MaterialTheme.colorScheme.error, style = small)
@@ -139,7 +145,9 @@ fun SettingsScreen(home: HomeState?, syncing: Boolean, model: MainModel, modifie
             }
             if (config.offsetsMin.size >= ReminderTimes.MOST) Text("That's the most you can have. Remove one to add another.", style = small)
         }
+        } }
 
+        item("quiet") { Column {
         Heading("Quiet hours")
         val quiet = config.quiet
         SegmentedListItem(
@@ -158,13 +166,17 @@ fun SettingsScreen(home: HomeState?, syncing: Boolean, model: MainModel, modifie
                 if (quiet.startMin == quiet.endMin) Text("Both times are the same, so quiet hours are off.", Modifier.padding(horizontal = Edge + 4.dp, vertical = 6.dp), style = small)
             }
         }
+        } }
 
+        item("look") { Column {
         Heading("Appearance")
         Choice(
             ThemeChoice.entries, theme, { it.label }, model::setTheme, Modifier.padding(horizontal = Edge),
             { when (it) { ThemeChoice.SYSTEM -> Icons.Outlined.SettingsSuggest; ThemeChoice.LIGHT -> Icons.Outlined.LightMode; ThemeChoice.DARK -> Icons.Outlined.DarkMode } },
         )
+        } }
 
+        item("reliability") { Column {
         Heading("Reliability")
         val rows = if (unrestricted) 1 else 2
         SegmentedListItem(
@@ -177,11 +189,12 @@ fun SettingsScreen(home: HomeState?, syncing: Boolean, model: MainModel, modifie
             ListItemDefaults.segmentedShapes(1, rows), Modifier.inGroup(), colors = groupColors(), leadingContent = { Icon(Icons.Outlined.BatterySaver, null) },
             supportingContent = { Text("Android may delay hourly checks to save battery. Reminders already set are not affected.") },
         ) { Text("Allow background checks") }
+        } }
 
-        Text(
+        item("about") { Text(
             "Not affiliated with UB, D2L or Top Hat. Your password is never saved, and your data stays on this phone.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = Edge + 4.dp, end = Edge, top = 24.dp),
-        )
+        ) }
     }
 
     leaving?.let { source ->

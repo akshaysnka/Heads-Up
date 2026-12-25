@@ -1,13 +1,12 @@
 package com.headsup.app.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
@@ -47,27 +46,31 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.headsup.app.BuildConfig
 import com.headsup.app.core.Item
 import com.headsup.app.core.Merged
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Filled icon for the open tab, outlined for the others. */
@@ -94,8 +97,10 @@ fun MainScreen(model: MainModel, requestedTab: String?, onTabHandled: () -> Unit
     // Null: closed. Empty: adding. Otherwise the ID being edited.
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     // Tapping the open tab scrolls it back to the top.
-    var top by remember { mutableIntStateOf(0) }
-    val kept = rememberSaveableStateHolder()
+    val tops = remember { mutableStateListOf(0, 0, 0) }
+    // Tabs stay built once made, so switching only has to draw. The others are made just after the first is on screen.
+    var warm by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay(500); warm = true }
     // Each tab keeps its own place, including how far its title has folded.
     val bars = Tab.entries.map { TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState()) }
     val bar = bars[tab.ordinal]
@@ -142,7 +147,7 @@ fun MainScreen(model: MainModel, requestedTab: String?, onTabHandled: () -> Unit
                 Tab.entries.forEach { t ->
                     ShortNavigationBarItem(
                         iconPosition = if (short) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top,
-                        selected = tab == t, onClick = { if (tab == t) top++ else tab = t }, label = { Text(t.label) },
+                        selected = tab == t, onClick = { if (tab == t) tops[t.ordinal]++ else { warm = true; tab = t } }, label = { Text(t.label) },
                         icon = {
                             BadgedBox(badge = { if (t == Tab.UPDATES && unread > 0) Badge { Text(if (unread > 99) "99+" else "$unread") } }) {
                                 Icon(if (tab == t) t.on else t.off, null)
@@ -164,17 +169,17 @@ fun MainScreen(model: MainModel, requestedTab: String?, onTabHandled: () -> Unit
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        AnimatedContent(
-            tab, Modifier.padding(padding), label = "tab",
-            transitionSpec = { fadeIn(motion.fastEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()) },
-        ) { shown ->
-            kept.SaveableStateProvider(shown) {
-                val body = Modifier.nestedScroll(bars[shown.ordinal].nestedScrollConnection)
-                val taps = if (shown == tab) top else 0
-                when (shown) {
-                    Tab.UPCOMING -> UpcomingScreen(home, syncing, model, body, taps, onToggle = ::toggle, onEdit = { editing = it.id }, onSettings = { tab = Tab.SETTINGS })
-                    Tab.UPDATES -> UpdatesScreen(updates, home?.now, model, body, taps)
-                    Tab.SETTINGS -> SettingsScreen(home, syncing, model, body, taps)
+        Box(Modifier.padding(padding)) {
+            for (shown in Tab.entries) if (shown == tab || warm) key(shown) {
+                val alpha = animateFloatAsState(if (shown == tab) 1f else 0f, motion.fastEffectsSpec(), label = "tab")
+                Box(Modifier.zIndex(if (shown == tab) 1f else 0f).showAt(alpha)) {
+                    val body = Modifier.nestedScroll(bars[shown.ordinal].nestedScrollConnection)
+                    val taps = tops[shown.ordinal]
+                    when (shown) {
+                        Tab.UPCOMING -> UpcomingScreen(home, syncing, model, body, taps, onToggle = ::toggle, onEdit = { editing = it.id }, onSettings = { tab = Tab.SETTINGS })
+                        Tab.UPDATES -> UpdatesScreen(updates, home?.now, model, body, taps, shown == tab)
+                        Tab.SETTINGS -> SettingsScreen(home, syncing, model, body, taps, shown == tab)
+                    }
                 }
             }
         }
@@ -189,5 +194,13 @@ fun MainScreen(model: MainModel, requestedTab: String?, onTabHandled: () -> Unit
                 onDelete = { model.deleteManual(id); editing = null },
             )
         }
+    }
+}
+
+/** Fades with [alpha]. At zero the tab is not placed at all, so it cannot be drawn, tapped or read aloud. */
+private fun Modifier.showAt(alpha: State<Float>) = layout { measurable, constraints ->
+    val content = measurable.measure(constraints)
+    layout(content.width, content.height) {
+        if (alpha.value > 0f) content.placeWithLayer(0, 0) { this.alpha = alpha.value }
     }
 }

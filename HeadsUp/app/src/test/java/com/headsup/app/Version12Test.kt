@@ -148,6 +148,8 @@ class FeedTest {
         assertEquals(listOf("CSE 250", "STA 301", "Other"), g.map { it.label }); assertEquals(listOf(4L, 3L), g[0].updates.map { it.id })
     }
 
+    @Test fun `a course named Other does not clash`() = assertEquals(1, Feed.byCourse(listOf(u(1, "Other", 1), u(2, " ", 2))).size)
+
     @Test fun `found together`() {
         fun e(id: Long, at: Long, type: UpdateType) = u(id, "C", 0, type).copy(at = at)
         val edits = Feed.byAge(listOf(e(1, NOW - DAY, UpdateType.ANNOUNCEMENT_EDITED), e(2, NOW - HOUR, UpdateType.ANNOUNCEMENT_EDITED)), NOW, zone).single().updates
