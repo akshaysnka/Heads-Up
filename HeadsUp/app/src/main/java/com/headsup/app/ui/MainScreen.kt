@@ -9,6 +9,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -31,14 +32,17 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
+import androidx.compose.material3.NavigationItemIconPosition
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarArrangement
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
@@ -56,6 +60,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -94,6 +99,8 @@ fun MainScreen(model: MainModel, requestedTab: String?, onTabHandled: () -> Unit
     // Each tab keeps its own place, including how far its title has folded.
     val bars = Tab.entries.map { TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState()) }
     val bar = bars[tab.ordinal]
+    // A phone on its side is short, so the bars shrink to leave room for the list.
+    val short = LocalConfiguration.current.screenHeightDp < 480
     val wide by remember(bar) { derivedStateOf { bar.state.collapsedFraction < 0.5f } }
 
     fun toggle(m: Merged) {
@@ -110,31 +117,31 @@ fun MainScreen(model: MainModel, requestedTab: String?, onTabHandled: () -> Unit
     BackHandler(tab != Tab.UPCOMING) { tab = Tab.UPCOMING }
     Scaffold(
         topBar = {
-            MediumFlexibleTopAppBar(
-                title = { Text(tab.label) },
-                subtitle = {
-                    Text(
-                        when (tab) {
-                            Tab.UPCOMING -> summary(home)
-                            Tab.UPDATES -> if (unread > 0) "$unread unread" else if (updates.isNullOrEmpty()) null else "All read"
-                            Tab.SETTINGS -> "Heads Up ${BuildConfig.VERSION_NAME}"
-                        }.orEmpty(),
-                    )
-                },
-                actions = {
-                    if (tab == Tab.UPDATES && unread > 0) IconButton({ model.readAll() }) { Icon(Icons.Outlined.DoneAll, "Mark all read") }
-                    if (tab != Tab.SETTINGS && home?.connected?.isNotEmpty() == true) {
-                        if (syncing) Box(Modifier.size(48.dp).semantics { contentDescription = "Checking" }, Alignment.Center) { LoadingIndicator(Modifier.size(32.dp)) }
-                        else IconButton({ model.sync() }) { Icon(Icons.Default.Refresh, "Check now") }
-                    }
-                },
-                scrollBehavior = bar,
-            )
+            val title = @Composable { Text(tab.label) }
+            val subtitle = @Composable {
+                Text(
+                    when (tab) {
+                        Tab.UPCOMING -> summary(home)
+                        Tab.UPDATES -> if (unread > 0) "$unread unread" else if (updates.isNullOrEmpty()) null else "All read"
+                        Tab.SETTINGS -> "Heads Up ${BuildConfig.VERSION_NAME}"
+                    }.orEmpty(),
+                )
+            }
+            val actions: @Composable RowScope.() -> Unit = {
+                if (tab == Tab.UPDATES && unread > 0) IconButton({ model.readAll() }) { Icon(Icons.Outlined.DoneAll, "Mark all read") }
+                if (tab != Tab.SETTINGS && home?.connected?.isNotEmpty() == true) {
+                    if (syncing) Box(Modifier.size(48.dp).semantics { contentDescription = "Checking" }, Alignment.Center) { LoadingIndicator(Modifier.size(32.dp)) }
+                    else IconButton({ model.sync() }) { Icon(Icons.Default.Refresh, "Check now") }
+                }
+            }
+            if (short) TopAppBar(title, subtitle, actions = actions, scrollBehavior = bar)
+            else MediumFlexibleTopAppBar(title, subtitle = subtitle, actions = actions, scrollBehavior = bar)
         },
         bottomBar = {
-            ShortNavigationBar {
+            ShortNavigationBar(arrangement = if (short) ShortNavigationBarArrangement.Centered else ShortNavigationBarArrangement.EqualWeight) {
                 Tab.entries.forEach { t ->
                     ShortNavigationBarItem(
+                        iconPosition = if (short) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top,
                         selected = tab == t, onClick = { if (tab == t) top++ else tab = t }, label = { Text(t.label) },
                         icon = {
                             BadgedBox(badge = { if (t == Tab.UPDATES && unread > 0) Badge { Text(if (unread > 99) "99+" else "$unread") } }) {
@@ -151,7 +158,7 @@ fun MainScreen(model: MainModel, requestedTab: String?, onTabHandled: () -> Unit
                 exit = scaleOut(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
             ) {
                 ExtendedFloatingActionButton(
-                    text = { Text("Add deadline") }, icon = { Icon(Icons.Default.Add, "Add deadline") }, onClick = { editing = "" }, expanded = wide,
+                    text = { Text("Add deadline") }, icon = { Icon(Icons.Default.Add, "Add deadline") }, onClick = { editing = "" }, expanded = wide && !short,
                 )
             }
         },

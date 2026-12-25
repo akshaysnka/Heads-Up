@@ -37,7 +37,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,7 +56,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -97,10 +97,7 @@ fun UpdatesScreen(updates: List<Update>?, now: Long?, model: MainModel, modifier
 
     if (updates.isEmpty()) {
         Box(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            Text(
-                "New work, moved deadlines and announcements will show up here.", textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 72.dp),
-            )
+            EmptyState(Icons.Outlined.Campaign, "No updates yet", "New work, moved deadlines and announcements will show up here.")
         }
         return
     }
@@ -173,7 +170,7 @@ private fun UpdateRow(u: Update, index: Int, count: Int, now: Long, byCourse: Bo
 @Composable
 private fun Details(u: Update, now: Long, onClose: () -> Unit) {
     val context = LocalContext.current
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
             SelectionContainer {
                 Column {

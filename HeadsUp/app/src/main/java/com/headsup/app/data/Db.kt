@@ -38,7 +38,7 @@ interface AppDao {
     @Query("DELETE FROM items WHERE id = :id") suspend fun deleteItem(id: String)
     @Query("DELETE FROM items WHERE source = :source") suspend fun deleteItems(source: SourceId)
 
-    @Query("SELECT * FROM updates ORDER BY CASE type WHEN 'ANNOUNCEMENT' THEN at ELSE foundAt END DESC, id DESC LIMIT 300")
+    @Query("SELECT * FROM updates ORDER BY CASE type WHEN 'ANNOUNCEMENT' THEN at ELSE foundAt END DESC, id DESC LIMIT 1000")
     fun updatesFlow(): Flow<List<Update>>
     @Query("SELECT COUNT(*) FROM updates WHERE read = 0") fun unreadFlow(): Flow<Int>
     @Query("SELECT * FROM updates WHERE notified = 0 ORDER BY foundAt, id") suspend fun waitingUpdates(): List<Update>

@@ -57,6 +57,13 @@ class EditedAnnouncementTest {
         assertEquals("Room 205", run(one, news()).edited.single().wasBody)
     }
 
+    @Test fun `an edit undone before its alert is forgotten`() {
+        val held = run(stored(), news("Room 205")).edited.single(); val u = run(held, news()).edited.single()
+        assertEquals(UpdateType.ANNOUNCEMENT, u.type); assertTrue(u.notified); assertNull(u.wasBody)
+        // Still held and edited further: one alert, against the original wording.
+        val more = run(held, news("Room 300")).edited.single(); assertFalse(more.notified); assertEquals("Exam in room 101" to "Room 300", more.wasBody to more.body)
+    }
+
     @Test fun `title only edits are described`() {
         val u = run(stored(), news(title = "Exam moved")).edited.single()
         assertEquals("Title changed from \"Exam\"", editSummary(u))
@@ -139,6 +146,13 @@ class FeedTest {
     @Test fun `by course groups every source and sorts inside`() {
         val g = Feed.byCourse(listOf(u(1, "STA 301LEC: Probability", 5), u(2, "", 1), u(3, "CSE 250LR A: Data", 9), u(4, "CSE 250 on Top Hat", 2, UpdateType.NEW_CONTENT)))
         assertEquals(listOf("CSE 250", "STA 301", "Other"), g.map { it.label }); assertEquals(listOf(4L, 3L), g[0].updates.map { it.id })
+    }
+
+    @Test fun `found together`() {
+        fun e(id: Long, at: Long, type: UpdateType) = u(id, "C", 0, type).copy(at = at)
+        val edits = Feed.byAge(listOf(e(1, NOW - DAY, UpdateType.ANNOUNCEMENT_EDITED), e(2, NOW - HOUR, UpdateType.ANNOUNCEMENT_EDITED)), NOW, zone).single().updates
+        assertEquals(listOf(2L, 1L), edits.map { it.id })
+        assertEquals(listOf(4L, 3L), Feed.byCourse(listOf(e(3, NOW + 9 * DAY, UpdateType.NEW_WORK), e(4, NOW + DAY, UpdateType.NEW_WORK))).single().updates.map { it.id })
     }
 
     @Test fun `by age keeps every update once and in order`() {

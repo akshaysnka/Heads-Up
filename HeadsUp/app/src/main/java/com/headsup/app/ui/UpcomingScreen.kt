@@ -53,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -242,34 +243,37 @@ private fun Due(due: Long, now: Long, section: Section, stacked: Boolean) {
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Empty(home: HomeState, syncing: Boolean, onSettings: () -> Unit, modifier: Modifier) {
     val none = home.connected.isEmpty()
     // Only claim nothing is due when every source has actually answered.
     val sure = !none && home.problems.isEmpty() && home.connected.all { it.lastSuccess != null }
+    EmptyState(
+        when { none -> Icons.Outlined.School; sure -> Icons.Default.Check; syncing -> Icons.Outlined.Sync; else -> Icons.Outlined.CloudOff },
+        when { none -> "Connect your courses"; sure -> "Nothing due"; syncing -> "Checking your courses"; else -> "Nothing to show yet" },
+        when {
+            none -> "Sign in to UB Learns and Top Hat to see your deadlines here. You can also add your own."
+            sure -> "New work will appear here and you'll get an alert."
+            syncing -> "This can take a moment the first time."
+            else -> "Some sources haven't answered, so there may be work that isn't listed."
+        },
+        modifier,
+    ) {
+        if (none) Button(onSettings, Modifier.padding(top = 8.dp)) { Text("Connect") }
+        else if (!sure && !syncing) FilledTonalButton(onSettings, Modifier.padding(top = 8.dp)) { Text("Check Settings") }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun EmptyState(icon: ImageVector, title: String, text: String, modifier: Modifier = Modifier, action: @Composable () -> Unit = {}) {
     val colors = MaterialTheme.colorScheme
     Column(modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 56.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.padding(bottom = 12.dp).size(112.dp).background(colors.primaryContainer, MaterialShapes.Cookie9Sided.toShape()), Alignment.Center) {
-            Icon(
-                when { none -> Icons.Outlined.School; sure -> Icons.Default.Check; syncing -> Icons.Outlined.Sync; else -> Icons.Outlined.CloudOff },
-                null, Modifier.size(48.dp), colors.onPrimaryContainer,
-            )
+            Icon(icon, null, Modifier.size(48.dp), colors.onPrimaryContainer)
         }
-        Text(
-            when { none -> "Connect your courses"; sure -> "Nothing due"; syncing -> "Checking your courses"; else -> "Nothing to show yet" },
-            style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center,
-        )
-        Text(
-            when {
-                none -> "Sign in to UB Learns and Top Hat to see your deadlines here. You can also add your own."
-                sure -> "New work will appear here and you'll get an alert."
-                syncing -> "This can take a moment the first time."
-                else -> "Some sources haven't answered, so there may be work that isn't listed."
-            },
-            style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, textAlign = TextAlign.Center,
-        )
-        if (none) Button(onSettings, Modifier.padding(top = 8.dp)) { Text("Connect") }
-        else if (!sure && !syncing) FilledTonalButton(onSettings, Modifier.padding(top = 8.dp)) { Text("Check Settings") }
+        Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+        action()
     }
 }

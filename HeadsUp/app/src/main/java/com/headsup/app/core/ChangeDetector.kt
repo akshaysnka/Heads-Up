@@ -117,11 +117,13 @@ object ChangeDetector {
     private fun edit(old: Update, a: Announcement, silent: Boolean, now: Long): Update? {
         if (TextDiff.same(old.title, a.title) && TextDiff.same(old.body, a.body)) return null
         val next = old.copy(title = a.title, body = a.body, url = a.url)
+        val backToStart = old.type == UpdateType.ANNOUNCEMENT_EDITED && TextDiff.same(old.wasTitle.orEmpty(), a.title) && TextDiff.same(old.wasBody.orEmpty(), a.body)
+        // Edited and put back before the alert went out, so there is nothing to tell.
+        if (!old.notified && backToStart) return next.copy(type = UpdateType.ANNOUNCEMENT, wasTitle = null, wasBody = null, notified = true)
         // Not alerted yet, for example overnight: the first alert will simply carry the latest wording.
         if (silent || !old.notified || a.editedAt != null && a.editedAt < now - EDIT_IS_NEWS_FOR) return next
         // After two edits in a row, compare with the last version that was actually read.
-        val unseen = !old.read && old.type == UpdateType.ANNOUNCEMENT_EDITED && old.wasTitle != null && old.wasBody != null &&
-            !(TextDiff.same(old.wasTitle, a.title) && TextDiff.same(old.wasBody, a.body))
+        val unseen = !old.read && old.type == UpdateType.ANNOUNCEMENT_EDITED && !backToStart
         return next.copy(
             type = UpdateType.ANNOUNCEMENT_EDITED, foundAt = now, notified = false, read = false,
             wasTitle = if (unseen) old.wasTitle else old.title, wasBody = if (unseen) old.wasBody else old.body,
