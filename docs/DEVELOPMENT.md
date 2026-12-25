@@ -47,12 +47,12 @@ Never put real course data, join codes, calendar links or session values in test
 
 1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`.
 2. Run the tests, then `./gradlew assembleRelease`.
-3. Commit, and tag the commit with the version, such as `1.2`.
+3. Commit, and tag the commit with the version, such as `1.3`.
 4. Publish `app/build/outputs/apk/release/app-release.apk` as **HeadsUp.apk**. Keep that name, because the README's download link depends on it.
 
 ```bash
-git tag -a 1.2 -m "Heads Up 1.2" && git push origin main 1.2
-gh release create 1.2 HeadsUp.apk --title "Heads Up 1.2" --notes-file notes.md --latest
+git tag -a 1.3 -m "Heads Up 1.3" && git push origin main 1.3
+gh release create 1.3 HeadsUp.apk --title "Heads Up 1.3" --notes-file notes.md --latest
 ```
 
 Releases are signed with the maintainer's local debug key (`~/.android/debug.keystore`). Android only accepts updates signed with the same key, so back that file up and never commit it. An app you build yourself can't update a published one, or the reverse.

@@ -18,7 +18,7 @@ An unofficial Android app for University at Buffalo students who use UB Learns a
 
 ## TL;DR
 
-- **What:** Shows what's due across your courses and reminds you before each deadline.
+- **What:** Shows what's due across your courses, reminds you before each deadline and tells you when something changes.
 - **Why:** Deadlines, new work and announcements are spread over several sites and easy to miss.
 - **Private:** No account, no server and no tracking. Your data stays on your phone, and your password is never saved.
 - **Get it:** [download HeadsUp.apk](https://github.com/akshaysnka/Heads-Up/releases/latest/download/HeadsUp.apk). [Steps below](#install).
@@ -27,16 +27,18 @@ An unofficial Android app for University at Buffalo students who use UB Learns a
 
 <table>
   <tr>
-    <td align="center"><a href="docs/screenshots/upcoming.png"><img src="docs/screenshots/upcoming.png" width="190" alt="Upcoming screen listing deadlines by day"></a></td>
-    <td align="center"><a href="docs/screenshots/updates.png"><img src="docs/screenshots/updates.png" width="190" alt="Updates screen grouped by course"></a></td>
-    <td align="center"><a href="docs/screenshots/edited.png"><img src="docs/screenshots/edited.png" width="190" alt="An edited announcement with the changed words highlighted"></a></td>
-    <td align="center"><a href="docs/screenshots/settings.png"><img src="docs/screenshots/settings.png" width="190" alt="Settings screen in dark mode with quiet hours and appearance"></a></td>
+    <td align="center"><a href="docs/screenshots/upcoming.png"><img src="docs/screenshots/upcoming.png" width="170" alt="Upcoming screen listing deadlines by day"></a></td>
+    <td align="center"><a href="docs/screenshots/upcoming-dark.png"><img src="docs/screenshots/upcoming-dark.png" width="170" alt="Upcoming screen in the dark theme"></a></td>
+    <td align="center"><a href="docs/screenshots/updates.png"><img src="docs/screenshots/updates.png" width="170" alt="Updates screen grouped by course"></a></td>
+    <td align="center"><a href="docs/screenshots/edited.png"><img src="docs/screenshots/edited.png" width="170" alt="An edited announcement with new words highlighted and removed words crossed out"></a></td>
+    <td align="center"><a href="docs/screenshots/settings.png"><img src="docs/screenshots/settings.png" width="170" alt="Settings screen with custom reminder times, quiet hours and theme"></a></td>
   </tr>
   <tr>
     <td align="center"><b>Upcoming</b><br><sub>What's due, soonest first</sub></td>
+    <td align="center"><b>Dark theme</b><br><sub>Or match your phone</sub></td>
     <td align="center"><b>Updates</b><br><sub>Newest first or by course</sub></td>
-    <td align="center"><b>Edited announcements</b><br><sub>See exactly what changed</sub></td>
-    <td align="center"><b>Settings</b><br><sub>Reminders, quiet hours and theme</sub></td>
+    <td align="center"><b>Edited posts</b><br><sub>See exactly what changed</sub></td>
+    <td align="center"><b>Settings</b><br><sub>Your own reminder times</sub></td>
   </tr>
 </table>
 
@@ -49,10 +51,11 @@ An unofficial Android app for University at Buffalo students who use UB Learns a
 ## Features
 
 - **One list for everything due.** Assignments, quizzes, discussions and calendar events are grouped by day. Work that UB Learns and your calendar both list appears once.
-- **Reminders that keep coming.** By default you're reminded 3 days, 1 day and 3 hours before. Tap **Custom** in **Settings** to add your own times, from 5 minutes to 60 days. They stop when you submit on UB Learns or tap **Mark done**.
+- **Reminders that keep coming.** By default you're reminded 3 days, 1 day and 3 hours before. They stop when you submit on UB Learns or mark the work done.
+- **Your own reminder times.** In **Settings**, tap **Custom** to add any time from 5 minutes to 60 days before. Calendar events, such as exams, get one reminder a day before.
 - **Alerts for changes.** You're told about new work, moved deadlines, removed items, announcements and new Top Hat content.
-- **Edited announcements.** If a professor changes a post, you get an alert, and the new words are highlighted.
-- **Updates by course.** Tap **By course** to group announcements and changes under each course.
+- **Edited announcements.** If a professor changes a post, you get an alert. New words are highlighted and removed ones are crossed out.
+- **Updates by course.** In **Updates**, tap **By course** to group announcements and changes under each course. Tap a course to fold it away.
 - **Light and dark.** Choose **System**, **Light** or **Dark** in **Settings**.
 - **Your own deadlines.** Tap **Add deadline** for anything your courses don't list.
 - **Quiet hours.** Alerts wait from 11 PM to 8 AM. Reminders 3 hours or less before a deadline still sound. You can change the times or turn this off.
@@ -64,7 +67,7 @@ You connect the sources you want. Each works on its own, so one failing doesn't 
 
 | Source | What it adds | Limits |
 |---|---|---|
-| **UB Learns** | Assignments, quizzes, discussions with a due date, announcements, and whether you've submitted | Can't tell if you've taken a quiz, so tap **Mark done**. Some courses hide submission status too |
+| **UB Learns** | Assignments, quizzes, discussions with a due date, announcements, and whether you've submitted | Can't tell if you've taken a quiz or posted in a discussion, so tick those off yourself. Some courses hide submission status too |
 | **Calendar link** | Deadlines and events, even after your UB sign-in expires | Only shows dates your instructor entered |
 | **Top Hat** | New content and what's left to answer | No due dates yet |
 
@@ -85,9 +88,13 @@ The app checks about once an hour. Android can delay a check, but reminders alre
 
 ### Updating
 
-Download the new HeadsUp.apk and install it over the old one. Your sign-ins, deadlines and settings are kept.
+The app doesn't update itself. Download the new HeadsUp.apk and install it over the old one. Your sign-ins, deadlines and settings are kept.
 
-Release notes for every version are on the [releases page](https://github.com/akshaysnka/Heads-Up/releases).
+The [releases page](https://github.com/akshaysnka/Heads-Up/releases) lists what's new in every version. To hear about new ones, tap **Watch**, then **Custom**, then **Releases** at the top of this page.
+
+### Verifying the download
+
+Each release lists the file's SHA-256 code. To check yours on a computer, run `sha256sum HeadsUp.apk` and compare.
 
 ## Privacy
 
@@ -97,6 +104,7 @@ The app talks only to UB Learns and Top Hat, using your own sign-in, and only re
 - **Your sign-in sessions and calendar link:** kept encrypted on your phone so the app can check for updates.
 - **Notifications, exact alarms and start on boot:** needed for reminders to arrive on time, including after a restart.
 - **Internet and network state:** needed to check your courses.
+- **Keep awake and foreground service:** let Android finish an hourly check with the screen off.
 - **Ignoring battery limits:** optional, and only if you allow it.
 
 > [!WARNING]
@@ -126,6 +134,12 @@ UB and Top Hat end sign-ins after a while. You'll get an alert, and reminders al
 <summary><b>A deadline is missing. Why?</b></summary>
 
 The app can only show dates your instructor entered. If a date is only mentioned in class or in an announcement, tap **Add deadline**. Work with no date is under a line such as **Show 3 with no due date**.
+</details>
+
+<details>
+<summary><b>Why did I get an alert for an announcement I'd already read?</b></summary>
+
+Your professor changed it. Open it in **Updates** to see what's different. Changes to spacing alone don't set off an alert.
 </details>
 
 <details>
