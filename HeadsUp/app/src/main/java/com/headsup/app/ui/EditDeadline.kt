@@ -17,7 +17,7 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -75,13 +75,13 @@ fun EditDeadline(old: Item?, now: Long, onClose: () -> Unit, onSave: (String, St
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).imePadding().navigationBarsPadding().padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(if (old == null) "Add deadline" else "Edit deadline", style = MaterialTheme.typography.titleLarge)
+            Text(if (old == null) "Add deadline" else "Edit deadline", style = MaterialTheme.typography.headlineSmall)
             val words = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
             OutlinedTextField(title, { title = it.take(200) }, Modifier.fillMaxWidth(), label = { Text("What's due") }, keyboardOptions = words, maxLines = 3)
             OutlinedTextField(course, { course = it.take(80) }, Modifier.fillMaxWidth(), label = { Text("Course (optional)") }, singleLine = true)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton({ picking = "date" }, Modifier.weight(1f)) { Text(Format.dayName(due, now)) }
-                OutlinedButton({ picking = "time" }, Modifier.weight(1f)) { Text(Format.time(context, due)) }
+                FilledTonalButton({ picking = "date" }, Modifier.weight(1f)) { Text(Format.dayName(due, now)) }
+                FilledTonalButton({ picking = "time" }, Modifier.weight(1f)) { Text(Format.time(context, due)) }
             }
             if (past) Text("That time has already passed.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             else if (due - now < 3 * HOUR) Text("This is very soon, so there may be no time left for a reminder.", style = MaterialTheme.typography.bodyMedium)

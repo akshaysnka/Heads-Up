@@ -94,7 +94,8 @@ class BrightspaceSource(private val http: Http, private val base: HttpUrl) : Sou
         val folders = live.map { c -> async { tool(c, "dropbox") { folders(le, c, now, submitted) } } }
         val quizzes = live.map { c -> async { tool(c, "quizzes") { quizzes(le, c) } } }
         val news = live.map { c -> async { tool(c, "news") { news(le, c, now) } } }
-        val items = folders.awaitAll().flatten() + quizzes.awaitAll().flatten()
+        val discussions = live.map { c -> async { tool(c, "discussions") { discussions(le, c) } } }
+        val items = (folders + quizzes + discussions).awaitAll().flatten()
         val announcements = news.awaitAll().flatten()
         // Everything refused means the session ended partway, not that every course is empty.
         if (okScopes.isEmpty() && live.isNotEmpty()) throw problems.firstOrNull() ?: SignInNeededException()
@@ -181,6 +182,26 @@ class BrightspaceSource(private val http: Http, private val base: HttpUrl) : Sou
         return out
     }
 
+    /** Discussion topics with a due date. The forums that hold them have none, and most topics are just for chatting. */
+    private suspend fun discussions(le: String, course: Course): List<Fetched>? {
+        val forums = http.json(url("$le/${course.id}/discussions/forums/"), optional = true)?.rows() ?: return null
+        return forums.filter { it["IsHidden"].bool() != true }.flatMap { forum ->
+            val forumId = forum["ForumId"].needStr("forum ID")
+            http.json(url("$le/${course.id}/discussions/forums/$forumId/topics/"), optional = true)?.rows().orEmpty()
+        }.filter { it["IsHidden"].bool() != true }.mapNotNull { topic ->
+            val due = topic["DueDate"].time() ?: return@mapNotNull null
+            val topicId = topic["TopicId"].needStr("topic ID")
+            Fetched(
+                id = "ub:d:${course.id}:$topicId", scope = "${course.id}:discussions", course = course.name,
+                title = topic["Name"].str()?.trim().orEmpty().ifEmpty { "Untitled discussion" }, kind = Kind.DISCUSSION, dueAt = due,
+                url = url("d2l/le/${course.id}/discussions/topics/$topicId/View").toString(),
+            )
+        }
+    }
+
+    /** Some lists arrive bare, others as one page inside an object. */
+    private fun JsonElement.rows(): JsonArray = this as? JsonArray ?: this["Objects"].arr()
+
     private suspend fun news(le: String, course: Course, now: Long): List<Announcement>? {
         val list = http.json(url("$le/${course.id}/news/"), optional = true)?.arr() ?: return null
         return list.filter { it["IsHidden"].bool() != true && it["IsPublished"].bool() != false }.mapNotNull { item ->
@@ -191,6 +212,7 @@ class BrightspaceSource(private val http: Http, private val base: HttpUrl) : Sou
                 id = "ub:$id", scope = "${course.id}:news", course = course.name,
                 title = item["Title"].str()?.trim().orEmpty().ifEmpty { "Announcement" }, body = item["Body"]["Text"].str()?.trim().orEmpty(),
                 url = url("d2l/le/news/${course.id}/$id/view").toString(), at = at,
+                editedAt = runCatching { item["LastModifiedDate"].time() }.getOrNull(),
             )
         }
     }

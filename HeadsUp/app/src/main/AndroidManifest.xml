@@ -19,13 +19,14 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
+            android:configChanges="uiMode"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".ui.SignInActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.SignInActivity" android:configChanges="uiMode" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <receiver android:name=".alert.AlarmReceiver" android:exported="false" />
         <receiver android:name=".alert.ActionReceiver" android:exported="false" />
         <receiver android:name=".alert.SystemReceiver" android:exported="false">

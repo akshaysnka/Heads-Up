@@ -12,6 +12,7 @@ import com.headsup.app.core.Item
 import com.headsup.app.core.Kind
 import com.headsup.app.core.Merged
 import com.headsup.app.core.ReminderPlanner
+import com.headsup.app.core.ReminderSettings
 import com.headsup.app.core.STALE_AFTER
 import com.headsup.app.core.SourceId
 import com.headsup.app.core.SourceResult
@@ -44,9 +45,10 @@ class Engine(
             val now = now()
             when (result) {
                 is SourceResult.Ok -> {
-                    val diff = ChangeDetector.diff(source, dao.items(source), dao.scopes(source).toSet(), state.lastSuccess == null, result, now)
+                    val diff = ChangeDetector.diff(source, dao.items(source), dao.scopes(source).toSet(), state.lastSuccess == null, result, now, if (result.announcements.isEmpty()) emptyMap() else dao.news().associateBy { it.dedupeKey })
                     dao.upsertItems(diff.upserts)
                     dao.addUpdates(diff.updates)
+                    dao.saveUpdates(diff.edited)
                     dao.addScopes(diff.newScopes.map { KnownScope(source, it) })
                     dao.setState(state.copy(lastSuccess = now, lastAttempt = now, status = SourceStatus.OK, message = "", failures = 0, problemAlerted = false))
                     notifier.clearProblem(state)
@@ -109,13 +111,30 @@ class Engine(
         tick()
     }
 
+    /** Changes reminder settings without sounding reminders whose time had passed before they were added. */
+    suspend fun changeReminders(change: (ReminderSettings) -> ReminderSettings) {
+        lock.withLock {
+            val old = settings.value
+            val new = change(old)
+            if ((new.offsetsMin - old.offsetsMin).isNotEmpty()) {
+                val planned = merged(dao.states()).flatMap { ReminderPlanner.forItem(it.item, new, ZoneId.systemDefault()) }
+                dao.addFired(ReminderPlanner.alreadyPast(planned, old.offsetsMin, now()).map { Fired(it.key, it.dueAt) })
+            }
+            settings.set(new)
+        }
+        tick()
+    }
+
+    private suspend fun merged(states: List<SourceState>) =
+        Upcoming.merge(dao.items(), states.mapNotNull { s -> s.lastSuccess?.let { s.source to it } }.toMap())
+
     /** Sounds anything due, then sets one alarm for the next thing. Safe to call at any time. */
     suspend fun tick() = lock.withLock {
         val now = now()
         val zone = ZoneId.systemDefault()
         val config = settings.value
         val states = dao.states()
-        val merged = Upcoming.merge(dao.items(), states.mapNotNull { s -> s.lastSuccess?.let { s.source to it } }.toMap())
+        val merged = merged(states)
         val byId: Map<String, Merged> = merged.associateBy { it.item.id }
 
         val planned = merged.flatMap { ReminderPlanner.forItem(it.item, config, zone) }

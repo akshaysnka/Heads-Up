@@ -1,0 +1,3 @@
+# Compile the whole app ahead of time, so the first scroll is as smooth as later ones.
+HSPLcom/headsup/app/**->**(**)**
+Lcom/headsup/app/**;

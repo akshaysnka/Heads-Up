@@ -1,6 +1,7 @@
 package com.headsup.app.ui
 
 import android.app.Application
+import android.app.UiModeManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.headsup.app.App
@@ -16,7 +17,9 @@ import com.headsup.app.core.SourceState
 import com.headsup.app.core.SourceStatus
 import com.headsup.app.core.Upcoming
 import com.headsup.app.core.Update
+import com.headsup.app.data.ThemeChoice
 import com.headsup.app.sync.Syncer
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -54,7 +57,7 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     val settings = app.settings.flow
 
     // These run in the app's scope so leaving the screen cannot cut them short.
-    private fun run(work: suspend () -> Unit) { app.scope.launch { work() } }
+    private fun run(work: suspend () -> Unit): Job = app.scope.launch { work() }
 
     /** Background checks can be hours late when the phone is idle, so opening the app catches up. */
     fun syncIfOld() = run {
@@ -68,7 +71,22 @@ class MainModel(application: Application) : AndroidViewModel(application) {
     fun deleteManual(id: String) = run { app.engine.deleteManual(id) }
     fun read(u: Update) = run { dao.setRead(u.id) }
     fun readAll() = run { dao.setAllRead() }
-    fun change(s: ReminderSettings) { app.settings.set(s); run { app.engine.tick() } }
+    fun change(how: (ReminderSettings) -> ReminderSettings) = run { app.engine.changeReminders(how) }
+
+    val byCourse = app.settings.byCourse
+    fun setByCourse(on: Boolean) = app.settings.setByCourse(on)
+    val theme = app.settings.theme
+    /** Android remembers this too, so even the launch screen matches. */
+    fun setTheme(choice: ThemeChoice) {
+        app.settings.setTheme(choice)
+        app.getSystemService(UiModeManager::class.java).setApplicationNightMode(
+            when (choice) {
+                ThemeChoice.SYSTEM -> UiModeManager.MODE_NIGHT_AUTO
+                ThemeChoice.LIGHT -> UiModeManager.MODE_NIGHT_NO
+                ThemeChoice.DARK -> UiModeManager.MODE_NIGHT_YES
+            },
+        )
+    }
 
     fun connectCalendar(link: String) = run {
         app.secrets.set(Syncer.CALENDAR_LINK, link)

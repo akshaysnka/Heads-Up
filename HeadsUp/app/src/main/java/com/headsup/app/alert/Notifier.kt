@@ -18,6 +18,7 @@ import com.headsup.app.core.Update
 import com.headsup.app.core.UpdateType
 import com.headsup.app.core.shortCourse
 import com.headsup.app.ui.Format
+import com.headsup.app.ui.editSummary
 
 class Notifier(private val context: Context) {
     private val system = context.getSystemService(NotificationManager::class.java)
@@ -55,11 +56,11 @@ class Notifier(private val context: Context) {
     }
 
     fun updates(list: List<Update>) {
-        for ((channel, group) in list.groupBy { if (it.type == UpdateType.ANNOUNCEMENT) NEWS else NEW }) {
+        for ((channel, group) in list.groupBy { if (it.type == UpdateType.ANNOUNCEMENT || it.type == UpdateType.ANNOUNCEMENT_EDITED) NEWS else NEW }) {
             if (group.size <= MAX_SEPARATE) {
                 for (u in group) post("update:${u.id}", base(channel, headline(u), detail(u), MainActivity.UPDATES))
             } else {
-                val what = if (channel == NEWS) "new announcements" else "course updates"
+                val what = if (channel == NEWS) if (group.all { it.type == UpdateType.ANNOUNCEMENT }) "new announcements" else "announcements, new and edited" else "course updates"
                 val style = NotificationCompat.InboxStyle()
                 group.take(6).forEach { style.addLine("${shortCourse(it.course)}: ${it.title}") }
                 if (group.size > 6) style.setSummaryText("+${group.size - 6} more")
@@ -77,6 +78,7 @@ class Notifier(private val context: Context) {
         UpdateType.DUE_CHANGED -> "Deadline moved: ${u.title}"
         UpdateType.NEW_CONTENT -> "New on Top Hat: ${u.title}"
         UpdateType.REMOVED -> "Removed: ${u.title}"
+        UpdateType.ANNOUNCEMENT_EDITED -> "Edited: ${u.title}"
         UpdateType.ANNOUNCEMENT, UpdateType.COURSE_ADDED -> u.title
     }
 
@@ -84,6 +86,7 @@ class Notifier(private val context: Context) {
         val course = shortCourse(u.course)
         return when (u.type) {
             UpdateType.ANNOUNCEMENT -> if (u.body.isBlank()) course else "$course: ${u.body.take(400)}"
+            UpdateType.ANNOUNCEMENT_EDITED -> "$course: ${editSummary(u).take(400)}"
             UpdateType.COURSE_ADDED -> u.body
             else -> "$course · ${Format.updateDetail(u) { Format.fixed(context, it) }}"
         }

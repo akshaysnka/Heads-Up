@@ -26,6 +26,23 @@ data class ReminderSettings(
     val quiet: QuietHours = QuietHours(),
 )
 
+/** The choices offered for how long before a deadline to be reminded, in minutes. */
+object ReminderTimes {
+    val PRESETS = listOf(7 * 24 * 60, 3 * 24 * 60, 24 * 60, 12 * 60, 3 * 60, 60)
+    const val SHORTEST = 5
+    const val LONGEST = 60 * 24 * 60
+    const val MOST = 12
+
+    enum class Unit(val label: String, val minutes: Int) { MINUTES("Minutes", 1), HOURS("Hours", 60), DAYS("Days", 24 * 60) }
+
+    /** Null when the text is not a usable time. */
+    fun parse(text: String, unit: Unit): Int? =
+        text.trim().toLongOrNull()?.takeIf { it in 1..LONGEST }?.let { it * unit.minutes }?.takeIf { it in SHORTEST..LONGEST }?.toInt()
+
+    /** Presets plus the user's own, longest first. */
+    fun shown(chosen: Set<Int>): List<Int> = (PRESETS + chosen).distinct().sortedDescending()
+}
+
 data class Reminder(val itemId: String, val dueAt: Long, val offsetMin: Int, val fireAt: Long) {
     val key get() = "$itemId|$dueAt|$offsetMin"
 }
@@ -56,6 +73,10 @@ object ReminderPlanner {
             else -> raw
         }
     }
+
+    /** Reminders that newly added times would have sounded already. They must not all go off at once. */
+    fun alreadyPast(planned: List<Reminder>, oldOffsets: Set<Int>, now: Long): List<Reminder> =
+        planned.filter { it.offsetMin !in oldOffsets && it.fireAt <= now }
 
     /** [held] is true when something is waiting for quiet hours to end. */
     data class Ripe(val fire: List<Reminder>, val markFired: List<Reminder>, val held: Boolean = false)

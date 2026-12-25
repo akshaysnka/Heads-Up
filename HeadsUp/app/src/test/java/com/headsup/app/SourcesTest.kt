@@ -43,6 +43,7 @@ class SourcesTest {
         page("/d2l/api/lp/1.65/users/whoami", "{}")
         courses(course(1, "CSE 250"))
         page("$le/1/dropbox/folders/", "[]"); page("$le/1/quizzes/", """{"Next":null,"Objects":[]}"""); page("$le/1/news/", "[]")
+        page("$le/1/discussions/forums/", "[]")
     }
     @After fun down() = server.close()
 
@@ -63,7 +64,7 @@ class SourcesTest {
         sub(3, "no", 403); sub(4, "[]"); sub(5, "oops", 500)
         val r = ok(setOf("ub:a:1:6"))
         assertEquals(listOf(true, false, null, false, null, true), r.items.map { it.submitted })
-        assertEquals("HW 1", r.items[0].title); assertEquals(setOf("1:dropbox", "1:quizzes", "1:news"), r.okScopes)
+        assertEquals("HW 1", r.items[0].title); assertEquals(setOf("1:dropbox", "1:quizzes", "1:news", "1:discussions"), r.okScopes)
         assertTrue(asked.none { "/folders/6/" in it })
     }
 
@@ -81,11 +82,11 @@ class SourcesTest {
 
     @Test fun `refused tool is left out of checked scopes`() {
         page("$le/1/quizzes/", "{}", 403); page("$le/1/news/", "x", 500)
-        assertEquals(setOf("1:dropbox"), ok().okScopes)
+        assertEquals(setOf("1:dropbox", "1:discussions"), ok().okScopes)
     }
 
     @Test fun `session ending partway is not mistaken for empty courses`() {
-        for (t in listOf("dropbox/folders", "quizzes", "news")) page("$le/1/$t/", "{}", 403)
+        for (t in listOf("dropbox/folders", "quizzes", "news", "discussions/forums")) page("$le/1/$t/", "{}", 403)
         assertTrue(fetch() is SourceResult.SignInNeeded)
     }
 
@@ -104,6 +105,24 @@ class SourcesTest {
         fun n(id: Int, start: String, more: String = "") = """{"Id":$id,"Title":"T$id","Body":{"Text":"b"},"StartDate":"$start"$more}"""
         page("$le/1/news/", "[${n(1, "2026-12-01T00:00:00.000Z")},${n(2, "2030-01-01T00:00:00.000Z")},${n(3, "2026-12-01T00:00:00.000Z", ""","IsHidden":true""")}]")
         assertEquals(listOf("ub:1"), ok().announcements.map { it.id })
+    }
+
+    @Test fun `announcement edit dates`() {
+        page("$le/1/news/", """[{"Id":1,"Title":"T","StartDate":"2026-12-01T00:00:00.000Z","LastModifiedDate":"2026-12-02T00:00:00.000Z"},{"Id":2,"Title":"T","StartDate":"2026-12-01T00:00:00.000Z","LastModifiedDate":"odd"}]""")
+        assertEquals(listOf(java.time.Instant.parse("2026-12-02T00:00:00Z").toEpochMilli(), null), ok().announcements.map { it.editedAt })
+    }
+
+    @Test fun `discussions with due dates`() {
+        page("$le/1/discussions/forums/", """[{"ForumId":10,"IsHidden":false},{"ForumId":11,"IsHidden":true},{"ForumId":12,"IsHidden":false}]""")
+        fun t(id: Int, due: String?, hidden: Boolean = false) = """{"TopicId":$id,"Name":" Week $id ","IsHidden":$hidden,"DueDate":${due?.let { "\"$it\"" }}}"""
+        page("$le/1/discussions/forums/10/topics/", """{"Objects":[${t(1, due)},${t(2, null)},${t(3, due, true)}]}""")
+        page("$le/1/discussions/forums/12/topics/", "{}", 403)
+        val r = ok(); val d = r.items.single()
+        assertEquals(listOf("ub:d:1:1", "Week 1", Kind.DISCUSSION), listOf(d.id, d.title, d.kind)); assertTrue(d.url!!.endsWith("/d2l/le/1/discussions/topics/1/View"))
+        assertTrue("1:discussions" in r.okScopes); assertTrue(asked.none { "/forums/11/" in it })
+        // One forum failing must not look like its topics were removed.
+        page("$le/1/discussions/forums/12/topics/", "", 500); assertFalse("1:discussions" in ok().okScopes)
+        page("$le/1/discussions/forums/", "", 404); assertFalse("1:discussions" in ok().okScopes)
     }
 
     @Test fun `expired sign-in in every form`() {

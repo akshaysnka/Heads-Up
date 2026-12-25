@@ -25,7 +25,7 @@ def fresh():
         "signed_in": True, "fail": {}, "delay": 0,
         "courses": {"101": "CSE 250LR A: Data Structures (12345 Spring 27) - Combined", "102": "STA 301LEC: Probability (Spring 27)"},
         "folders": {}, "quizzes": {}, "news": {}, "calendar": [], "tophat": {"900": {"name": "0 STA 301 HW", "folders": {}, "answered": []}},
-        "subs": {}, "sub403": False, "raw": {},
+        "forums": {}, "subs": {}, "sub403": False, "raw": {},
     }
 
 
@@ -115,7 +115,13 @@ class H(BaseHTTPRequestHandler):
             if tool == "quizzes":
                 return self.send({"Next": None, "Objects": [{"QuizId": f["id"], "Name": f["name"], "IsActive": True, "DueDate": iso(f["due"]) if f.get("due") else None, "EndDate": None} for f in s["quizzes"].get(course, [])]})
             if tool == "news":
-                return self.send([{"Id": f["id"], "Title": f["title"], "Body": {"Text": f.get("body", "")}, "StartDate": iso(f["at"]), "IsHidden": False, "IsPublished": True} for f in s["news"].get(course, [])])
+                return self.send([{"Id": f["id"], "Title": f["title"], "Body": {"Text": f.get("body", "")}, "StartDate": iso(f["at"]), "IsHidden": False, "IsPublished": True,
+                                   "LastModifiedDate": iso(f["edited"]) if f.get("edited") else None} for f in s["news"].get(course, [])])
+            if tool == "discussions":
+                forums = s["forums"].get(course, {})
+                if p.endswith("/forums/"):
+                    return self.send([{"ForumId": int(i), "Name": "Forum", "IsHidden": False} for i in forums])
+                return self.send([{"TopicId": t["id"], "ForumId": int(parts[7]), "Name": t["name"], "IsHidden": False, "DueDate": iso(t["due"]) if t.get("due") else None} for t in forums.get(parts[7], [])])
         if p == "/enrollments/":
             return self.send([{"course_id": int(i), "course_name": c["name"], "public_code": "000000", "is_archived": False, "is_disabled": False} for i, c in s["tophat"].items()])
         if p == "/api/v1/tree_data/":

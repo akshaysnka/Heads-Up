@@ -5,6 +5,7 @@ import android.text.format.DateFormat
 import com.headsup.app.core.DAY
 import com.headsup.app.core.HOUR
 import com.headsup.app.core.MINUTE
+import com.headsup.app.core.TextDiff
 import com.headsup.app.core.Update
 import com.headsup.app.core.UpdateType
 import java.time.Instant
@@ -48,6 +49,18 @@ object Format {
 
     fun ago(at: Long, now: Long) = if (now - at < MINUTE) "just now" else "${span(now - at)} ago"
 
+    /** "5 min", "3 h", "2 d": for the corner of a row. */
+    fun shortAgo(at: Long, now: Long): String {
+        val gone = now - at
+        return when {
+            gone < MINUTE -> "now"
+            gone < HOUR -> "${gone / MINUTE} min"
+            gone < DAY -> "${gone / HOUR} h"
+            gone < 7 * DAY -> "${gone / DAY} d"
+            else -> date(at).format(DateTimeFormatter.ofPattern("MMM d", Locale.getDefault()))
+        }
+    }
+
     fun updateDetail(context: Context, u: Update, now: Long) = updateDetail(u) { day(context, it, now) }
 
     fun updateDetail(u: Update, show: (Long) -> String): String {
@@ -56,7 +69,7 @@ object Format {
             UpdateType.DUE_CHANGED -> "Now ${due(u.at)}" + (u.was?.let { " (was ${show(it)})" } ?: "")
             UpdateType.REMOVED -> "No longer listed. It was ${due(u.at)}."
             UpdateType.NEW_WORK -> due(u.at).replaceFirstChar { it.uppercase() }
-            UpdateType.NEW_CONTENT, UpdateType.COURSE_ADDED, UpdateType.ANNOUNCEMENT -> u.body
+            UpdateType.NEW_CONTENT, UpdateType.COURSE_ADDED, UpdateType.ANNOUNCEMENT, UpdateType.ANNOUNCEMENT_EDITED -> u.body
         }
     }
 
@@ -65,4 +78,10 @@ object Format {
         min % 60 == 0 -> plural(min / 60L, "hour")
         else -> plural(min.toLong(), "minute")
     }
+}
+
+/** What an edit changed, in one line. */
+fun editSummary(u: Update): String {
+    val was = u.wasBody
+    return if (was == null || TextDiff.same(was, u.body)) "Title changed from \"${u.wasTitle ?: u.title}\"" else TextDiff.excerpt(was, u.body)
 }

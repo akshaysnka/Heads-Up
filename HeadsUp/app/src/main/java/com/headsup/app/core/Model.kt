@@ -14,6 +14,7 @@ enum class SourceId(val label: String) {
 enum class Kind(val label: String) {
     ASSIGNMENT("Assignment"),
     QUIZ("Quiz"),
+    DISCUSSION("Discussion"),
     DEADLINE("Deadline"),
     EVENT("Event"),
     TOP_HAT("Top Hat"),
@@ -46,7 +47,7 @@ data class Item(
     val finished get() = submitted || doneAt != null
 }
 
-enum class UpdateType { NEW_WORK, DUE_CHANGED, ANNOUNCEMENT, NEW_CONTENT, REMOVED, COURSE_ADDED }
+enum class UpdateType { NEW_WORK, DUE_CHANGED, ANNOUNCEMENT, ANNOUNCEMENT_EDITED, NEW_CONTENT, REMOVED, COURSE_ADDED }
 
 /** One line in the Updates feed. The unique key guarantees a given change alerts only once. */
 @Entity(tableName = "updates", indices = [Index("dedupeKey", unique = true)])
@@ -64,6 +65,9 @@ data class Update(
     val foundAt: Long,
     val notified: Boolean,
     val read: Boolean,
+    /** Edited announcements only: the wording before the edit. */
+    val wasTitle: String? = null,
+    val wasBody: String? = null,
 )
 
 enum class SourceStatus { NEVER_CHECKED, OK, NEEDS_SIGN_IN, FAILED }
@@ -104,6 +108,8 @@ data class Announcement(
     val body: String,
     val url: String?,
     val at: Long,
+    /** When the site says it last changed, if it says. */
+    val editedAt: Long? = null,
 )
 
 sealed interface SourceResult {

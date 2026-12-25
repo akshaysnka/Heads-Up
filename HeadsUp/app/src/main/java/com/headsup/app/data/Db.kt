@@ -1,6 +1,7 @@
 package com.headsup.app.data
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -41,6 +42,8 @@ interface AppDao {
     fun updatesFlow(): Flow<List<Update>>
     @Query("SELECT COUNT(*) FROM updates WHERE read = 0") fun unreadFlow(): Flow<Int>
     @Query("SELECT * FROM updates WHERE notified = 0 ORDER BY foundAt, id") suspend fun waitingUpdates(): List<Update>
+    @Query("SELECT * FROM updates WHERE dedupeKey LIKE 'news|%'") suspend fun news(): List<Update>
+    @Upsert suspend fun saveUpdates(updates: List<Update>)
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun addUpdates(updates: List<Update>)
     @Query("UPDATE updates SET notified = 1 WHERE id IN (:ids)") suspend fun setNotified(ids: List<Long>)
     @Query("UPDATE updates SET read = 1 WHERE id = :id") suspend fun setRead(id: Long)
@@ -62,7 +65,9 @@ interface AppDao {
 
 @Database(
     entities = [Item::class, Update::class, SourceState::class, KnownScope::class, Fired::class],
-    version = 1,
+    version = 2,
+    // 2 added what an announcement said before it was edited.
+    autoMigrations = [AutoMigration(1, 2)],
 )
 abstract class AppDb : RoomDatabase() {
     abstract fun dao(): AppDao

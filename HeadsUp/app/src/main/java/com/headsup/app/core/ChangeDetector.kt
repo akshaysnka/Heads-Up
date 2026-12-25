@@ -1,10 +1,14 @@
 package com.headsup.app.core
 
-data class Diff(val upserts: List<Item>, val updates: List<Update>, val newScopes: Set<String>)
+data class Diff(val upserts: List<Item>, val updates: List<Update>, val newScopes: Set<String>, val edited: List<Update> = emptyList())
 
 /** Compares what a source returned with what was stored. */
 object ChangeDetector {
     private const val CHECKS_BEFORE_REMOVED = 2
+    /** An edit older than this is recorded without an alert. */
+    private const val EDIT_IS_NEWS_FOR = 7 * DAY
+
+    fun newsKey(id: String) = "news|$id"
 
     fun diff(
         source: SourceId,
@@ -13,6 +17,8 @@ object ChangeDetector {
         firstRun: Boolean,
         result: SourceResult.Ok,
         now: Long,
+        /** Announcements already in the feed, by their key. */
+        storedNews: Map<String, Update> = emptyMap(),
     ): Diff {
         val byId = stored.associateBy { it.id }
         val newScopes = result.okScopes - knownScopes
@@ -80,22 +86,46 @@ object ChangeDetector {
         if (!firstRun) {
             val upcoming = upserts.filter { it.scope in newScopes && !it.finished && (it.dueAt ?: 0) > now }
             for ((course, list) in upcoming.groupBy { it.course }) {
+                // A course can gain a kind of work, such as discussions, long after it was first tracked.
+                val id = list.first().scope.substringBefore(':')
+                val known = knownScopes.any { it.substringBefore(':') == id }
                 updates += Update(
                     dedupeKey = "course|$source|$course|$now", type = UpdateType.COURSE_ADDED,
-                    title = "Now tracking $course", body = "${list.size} upcoming ${if (list.size == 1) "item" else "items"} found.",
+                    title = if (known) "More deadlines in ${shortCourse(course)}" else "Now tracking ${shortCourse(course)}", body = "${list.size} upcoming ${if (list.size == 1) "item" else "items"} found.",
                     course = course, url = null, at = now, foundAt = now, notified = false, read = false,
                 )
             }
         }
 
+        val edited = ArrayList<Update>()
         for (a in result.announcements.distinctBy { it.id }) {
             val silent = firstRun || a.scope in newScopes
+            val old = storedNews[newsKey(a.id)]
+            if (old != null) {
+                edit(old, a, silent, now)?.let { edited += it }
+                continue
+            }
             updates += Update(
-                dedupeKey = "news|${a.id}", type = UpdateType.ANNOUNCEMENT, title = a.title, body = a.body,
+                dedupeKey = newsKey(a.id), type = UpdateType.ANNOUNCEMENT, title = a.title, body = a.body,
                 course = a.course, url = a.url, at = a.at, foundAt = now, notified = silent, read = silent,
             )
         }
-        return Diff(upserts, updates, newScopes)
+        return Diff(upserts, updates, newScopes, edited)
+    }
+
+    /** The feed entry after an edit, or null if the wording is the same. */
+    private fun edit(old: Update, a: Announcement, silent: Boolean, now: Long): Update? {
+        if (TextDiff.same(old.title, a.title) && TextDiff.same(old.body, a.body)) return null
+        val next = old.copy(title = a.title, body = a.body, url = a.url)
+        // Not alerted yet, for example overnight: the first alert will simply carry the latest wording.
+        if (silent || !old.notified || a.editedAt != null && a.editedAt < now - EDIT_IS_NEWS_FOR) return next
+        // After two edits in a row, compare with the last version that was actually read.
+        val unseen = !old.read && old.type == UpdateType.ANNOUNCEMENT_EDITED && old.wasTitle != null && old.wasBody != null &&
+            !(TextDiff.same(old.wasTitle, a.title) && TextDiff.same(old.wasBody, a.body))
+        return next.copy(
+            type = UpdateType.ANNOUNCEMENT_EDITED, foundAt = now, notified = false, read = false,
+            wasTitle = if (unseen) old.wasTitle else old.title, wasBody = if (unseen) old.wasBody else old.body,
+        )
     }
 
     private fun update(type: UpdateType, key: String, item: Item, now: Long, added: Int = 0) = Update(
